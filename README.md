@@ -39,10 +39,12 @@ python -m bms_pickup --data-dir $demoData review BMS-104 --order-source hotdata
 
 ## Run the live AIsa evaluation
 
-With the Cognee documents already ingested, set `COGNEE_API_URL` and `COGNEE_API_KEY` as for the demo above. Also set the secret `AISA_API_KEY` and a chat model ID available to your account as `AISA_MODEL`, for example `glm-5`. The local evaluation reads orders from the bundled CSV, runs each case in a fresh process, checks the output, and sends only the fictional question, expected behavior, and resulting review to AIsa for a second verdict. [AIsa model catalog](https://aisa.one/catalog/models)
+With the Cognee documents already ingested, set `COGNEE_API_URL` and `COGNEE_API_KEY` as for the demo above. Also set the secret `AISA_API_KEY` and a chat model ID available to your account as `AISA_MODEL`, for example `qwen3.7-flash-2026-07-15`. The local evaluation reads orders from the bundled CSV, runs each case in a fresh process, checks the output, and sends only the fictional question, expected behavior, and resulting review to AIsa for a second verdict. [AIsa trial-ready model](https://aisa.one/models/qwen3.7-flash-2026-07-15)
 
 ```powershell
 python tests/evaluate.py $demoData --live
 ```
 
 Set `COGNEE_DATASET` for the evaluator if you ingested the documents under a different dataset name.
+
+For the hackathon demo, Cognee Cloud recalled the Riverside escalation for BMS-104 in a fresh Python process. A separate live AIsa evaluation graded that saved review **PASS** using `qwen3.7-flash-2026-07-15`. The four-case suite was verified offline with provider stubs.
