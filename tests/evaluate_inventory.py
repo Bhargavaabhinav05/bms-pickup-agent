@@ -119,6 +119,13 @@ def evaluate_offline(repo):
             assert_review(order, run("review", order), expected)
             print(f"PASS {order}")
 
+        assert_review("RX-SAMPLE", run("review-sample", "--", "DEMO-A=2,DEMO-B=7"),
+                      ("Prescription RX-SAMPLE", "2 of 2 available", "0 of 7 available",
+                       "2026-12-17", "24 requested"))
+        invalid = run("review-sample", "--", "DEMO-A=2,DEMO-A=3")
+        assert invalid.returncode == 1 and "appear once" in invalid.stderr
+        print("PASS new sample prescription and duplicate validation")
+
         report = run("stock")
         assert report.returncode == 0, report.stderr
         assert "Sample medicine B: 4 available, 17 requested" in report.stdout

@@ -17,6 +17,7 @@ DOCUMENTS = ("prescription-fulfillment-policy.md", "low-stock-policy.md")
 PRESCRIPTION_POLICY = "BMS-PRESCRIPTION-FULFILLMENT"
 STOCK_POLICY = "BMS-LOW-STOCK"
 SNAPSHOT = "inventory-snapshot.json"
+SAMPLE_ID = "RX-SAMPLE"
 
 
 def quantity(value, minimum=0):
@@ -25,7 +26,22 @@ def quantity(value, minimum=0):
     return value
 
 
-def read_snapshot(data_dir):
+def sample_prescription(specification, today, inventory):
+    lines = []
+    seen = set()
+    for entry in specification.split(","):
+        match = re.fullmatch(r"(DEMO-[A-D])=([1-9][0-9]{0,2})", entry.strip().upper())
+        if not match:
+            raise ReviewError("Enter sample items as DEMO-A=2,DEMO-B=7 with 1 to 999 units per item.")
+        sku, units = match.groups()
+        if sku not in inventory or sku in seen:
+            raise ReviewError("Each sample medicine must exist in the snapshot and appear once.")
+        seen.add(sku)
+        lines.append({"sku": sku, "units": int(units)})
+    return {"id": SAMPLE_ID, "received": today.isoformat(), "status": "open", "lines": lines}
+
+
+def read_snapshot(data_dir, sample_items=None):
     records = json.loads((data_dir / SNAPSHOT).read_text(encoding="utf-8-sig"))
     today = date.fromisoformat(records["as_of"])
     inventory = {}
@@ -38,11 +54,15 @@ def read_snapshot(data_dir):
             quantity(item["minimum"])
         inventory[sku] = item
 
+    orders = records["prescriptions"]
+    if sample_items is not None:
+        orders.append(sample_prescription(sample_items, today, inventory))
+
     prescriptions = {}
     reserved = Counter()
     weekly_demand = Counter()
     week_start = today - timedelta(days=6)
-    for prescription in records["prescriptions"]:
+    for prescription in orders:
         order_id = prescription["id"]
         received = date.fromisoformat(prescription["received"])
         status = prescription["status"]
@@ -202,6 +222,8 @@ def main():
     commands.add_parser("stock", help="Summarize current stock, demand, and low-stock alerts")
     review_parser = commands.add_parser("review", help="Check a fictional prescription")
     review_parser.add_argument("prescription_id")
+    sample_parser = commands.add_parser("review-sample", help="Check a new fictional prescription")
+    sample_parser.add_argument("items", help="Sample quantities, for example DEMO-A=2,DEMO-B=7")
     args = parser.parse_args()
     try:
         cloud = CogneeCloud(args.dataset)
@@ -209,11 +231,12 @@ def main():
             cloud.remember(args.data_dir, DOCUMENTS)
             print(f"Ingested {len(DOCUMENTS)} policies into {args.dataset}.")
         else:
-            snapshot = read_snapshot(args.data_dir)
+            snapshot = read_snapshot(args.data_dir, getattr(args, "items", None))
             if args.command == "stock":
                 lines = stock_report(snapshot, cloud)
             else:
-                lines = review(snapshot, args.prescription_id.strip().upper(), cloud)
+                order_id = SAMPLE_ID if args.command == "review-sample" else args.prescription_id.strip().upper()
+                lines = review(snapshot, order_id, cloud)
             print("\n".join(lines))
     except ReviewError as error:
         print(f"Error: {error}", file=sys.stderr)

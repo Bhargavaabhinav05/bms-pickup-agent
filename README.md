@@ -49,6 +49,10 @@ The December 15 live run passed RX-101, RX-102, RX-103, and RX-104. Each review 
 
 ## Run the Python cases on GitHub
 
+To run the agent for a single prescription, open **Actions → Review a sample prescription → Run workflow** on `main`. Pick a bundled prescription such as `RX-102`, or enter `DEMO-A=2,DEMO-B=7` in **sample_items** to check a new fictional prescription. The new prescription takes its place after the existing orders for that day and exists only for that run. Open the run summary for the customer draft, pickup estimate, and staff alerts. Use sample medicines and quantities only. The review uses the repository's Cognee credentials and previously ingested policies.
+
+[Hackathon project summary and live demo](DEMO.md)
+
 Open **Actions → Prescription inventory evaluation → Run workflow** on `main`. The default run executes the four local cases on a GitHub-hosted Python runner.
 
 To also run the live cases, add `COGNEE_API_KEY` and `AISA_API_KEY` as repository Actions secrets and `COGNEE_API_URL` as an Actions variable. Enable **live** when starting the workflow. It reads the two policies already stored in the `bms-prescription-inventory` dataset and uses the trial-ready Qwen model by default. The optional `AISA_MODEL` Actions variable selects a different model. [GitHub Actions secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)
