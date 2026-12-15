@@ -47,4 +47,4 @@ python tests/evaluate.py $demoData --live
 
 Set `COGNEE_DATASET` for the evaluator if you ingested the documents under a different dataset name.
 
-For the hackathon demo, Cognee Cloud recalled the Riverside escalation for BMS-104 in a fresh Python process. A separate live AIsa evaluation graded that saved review **PASS** using `qwen3.7-flash-2026-07-15`. The four-case suite was verified offline with provider stubs.
+The December 15 live evaluation passed all four cases with AIsa model `qwen3.7-flash-2026-07-15`. Each case ran in a fresh Python process. BMS-104 and BMS-105 recalled policy from Cognee Cloud. BMS-106 and BMS-999 were resolved from the bundled CSV because their conditions did not require a policy lookup. AIsa graded all four answers.
