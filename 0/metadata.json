@@ -1,0 +1,44 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01M9XW0XM3FD9M6MFVWDARXYEA",
+  "session_id": "01a27bbf-9c0e-7d93-a1d9-aef0ac0e499c",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-15T22:09:02.27596Z",
+  "branch": "hackathon/prescription-inventory",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "README.md"
+  ],
+  "agent": "Codex",
+  "model": "gpt-6.2-sol",
+  "turn_id": "d06152392a7f",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 8440,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 89840,
+    "output_tokens": 569,
+    "api_call_count": 5
+  },
+  "session_token_usage": {
+    "input_tokens": 8440,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 89840,
+    "output_tokens": 569,
+    "api_call_count": 5
+  },
+  "redaction": {
+    "replacements": 0,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 0,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}

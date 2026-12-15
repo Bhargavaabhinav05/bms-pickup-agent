@@ -1,0 +1,1 @@
+On hackathon/prescription-inventory, verify the four PASS results in ..\..\bms-prescription-live-evaluation-result.txt. Commit only the README update documenting those results, then run entire checkpoint list --outgoing --no-pager. Leave the branch unpushed.
