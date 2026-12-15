@@ -39,16 +39,10 @@ python -m bms_pickup --data-dir $demoData review BMS-104 --order-source hotdata
 
 ## Run the live AIsa evaluation
 
-With the Cognee documents already ingested, set the secret `AISA_API_KEY` and the text model ID `AISA_MODEL` from your AIsa account. The live evaluation reads orders from the bundled CSV, runs the four cases in fresh processes, checks the expected and forbidden output, and asks AIsa to grade each answer against the same case expectations. [AIsa model gateway](https://aisa.one/api/chat-api)
+With the Cognee documents already ingested, set `COGNEE_API_URL` and `COGNEE_API_KEY` as for the demo above. Also set the secret `AISA_API_KEY` and a chat model ID available to your account as `AISA_MODEL`, for example `glm-5`. The local evaluation reads orders from the bundled CSV, runs each case in a fresh process, checks the output, and sends only the fictional question, expected behavior, and resulting review to AIsa for a second verdict. [AIsa model catalog](https://aisa.one/catalog/models)
 
 ```powershell
 python tests/evaluate.py $demoData --live
 ```
 
 Set `COGNEE_DATASET` for the evaluator if you ingested the documents under a different dataset name.
-
-## Run on Luxor
-
-In Luxor Agent Cloud, connect GitHub and select this repository. Set the GitHub Actions repository variable `BMS_LUXOR_ENABLED` to `true` after the runner is available. Pushes to the hackathon branch and `main` then run the offline suite on Luxor. [Luxor runners setup](https://luxor.ai/docs/runners/quickstart)
-
-For the live run, set `COGNEE_API_KEY` and `AISA_API_KEY` as GitHub Actions secrets. Set `COGNEE_API_URL` and `AISA_MODEL` as Actions variables. Once the workflow is on the default branch, manually run **BMS evaluation on Luxor** with **live** enabled. The live run uses the bundled CSV and the existing Cognee dataset.
