@@ -1,29 +1,48 @@
-# BMS Pickup Exception Agent
+# BMS Prescription Inventory Agent
 
-This Python CLI reviews fictional pickup orders. It verifies the order and bag status against the local CSV and recalls the relevant policy and shift note from Cognee Cloud when a Ready order is missing its bag. It prints staff guidance, a ticket draft for review, and source IDs. It has no order or ticket system integration.
+BMS checks each fictional prescription against available store stock. It gives staff a preparation queue decision and drafts a customer update with estimated restock or complete-pickup dates. It also drafts low-stock alerts for staff.
 
-## Run the demo
+- **All items available:** staff can start preparing the order. Staff confirm readiness after packing.
+- **Some stock available:** the customer draft lists units available and estimated restock dates for shortages.
+- **Nothing available:** the customer draft shows the earliest estimated complete pickup date when confirmed shipments cover every shortage. Otherwise, the date is pending.
+- **Low stock:** staff see available units, their minimum stock level, how many units patients requested in the last seven days of prescriptions, estimated days of coverage at that demand, and the next confirmed shipment when one exists. Recent unfilled prescriptions count toward demand. Units set aside for open prescriptions are subtracted from physical stock.
 
-Use Python 3.10 or later. The CLI uses the standard library. Inject `COGNEE_API_URL` and `COGNEE_API_KEY` into your shell environment through your secret manager. The API URL and key are available on the Cognee Cloud API Keys page. [Cognee Cloud API reference](https://docs.cognee.ai/api-reference/introduction)
+The bundled inventory and prescriptions are fictional. Messages and alerts are printed for review. Cognee provides the fulfillment wording, default minimum, and staff alert recipient. Order quantities, reservations, and shipment dates come from the inventory snapshot.
 
-Run these commands from the repo in PowerShell. The repository includes the fictional demo documents, order snapshot, and evaluation cases.
+## Run with Cognee Cloud
 
-```powershell
-$demoData = '.\bms-demo-data'
-python -m bms_pickup --data-dir $demoData ingest
-python -m bms_pickup --data-dir $demoData review BMS-104
-```
-
-Ingestion uploads `pickup-exception-policy.md` and `riverside-shift-note.md` and waits for processing. Review reads `pickup_snapshot.csv` locally and checks Cognee for remembered passages in a new Python process. Use the same `--dataset NAME` on both commands to override `bms-pickup-exceptions`. Use a new dataset name for a revised set of demo documents.
-
-For BMS-104, expect a handoff hold and shelf and reservation checks, a draft stock-discrepancy ticket with OPS-17, and a recommendation to notify the Riverside shift lead. Lakeside is a possible option after an authorized staff member verifies availability and obtains customer confirmation. The review cites both recalled documents and snapshot row BMS-104.
-
-The CLI recognizes the supplied demo policy language and shift-note format. If a required passage is missing, ambiguous, or unrecognized, it exits with an error so staff can verify the policy before proceeding.
-
-## Run the fixture evaluation
+Set the process environment variables `COGNEE_API_URL` and `COGNEE_API_KEY` privately in PowerShell. From the repository, run:
 
 ```powershell
-python tests/evaluate.py $demoData
+python -m bms_inventory ingest
+python -m bms_inventory review RX-102
+python -m bms_inventory stock
 ```
 
-The evaluation launches a fresh Python process for each case in `evaluation-cases.json`. It uses a local Cognee API stub and covers ingestion, runtime recall, the branch scoping, and the missing-record response. Use the demo commands above to check live Cognee Cloud behavior.
+Run ingestion once to load the two new policies into the `bms-prescription-inventory` dataset. Each review reads the JSON inventory snapshot and recalls the policies from Cognee in a fresh Python process.
+
+| Fixture | Expected outcome |
+| --- | --- |
+| RX-101 | All units available for staff to prepare, including the units reserved for this prescription |
+| RX-102 | Partial availability, with enough units expected from the second incoming shipment |
+| RX-103 | Nothing currently available, with an estimated complete pickup date from a confirmed shipment |
+| RX-104 | Partial availability with a restock date pending for one medicine |
+| Stock report | Low-stock alerts reflect open reservations and weekly prescription demand, including unfilled requests |
+
+## Run the local evaluation
+
+```powershell
+python tests/evaluate_inventory.py
+```
+
+The test uses a local Cognee API stub. It runs the four reviews in fresh processes and verifies that a recalled threshold change changes the low-stock alert.
+
+## Run the live four-case evaluation
+
+Ingest the two demo policies first. Set the secret `AISA_API_KEY` and the chat model ID `AISA_MODEL` as process environment variables. The evaluation runs a fresh Cognee review for each prescription and sends AIsa only the fictional case, expected behavior, and resulting draft. [AIsa trial-ready model](https://aisa.one/models/qwen3.7-flash-2026-07-15)
+
+```powershell
+python tests/evaluate_inventory.py --live
+```
+
+The December 15 live run passed RX-101, RX-102, RX-103, and RX-104. Each review recalled the fulfillment and stock policies from Cognee Cloud, and AIsa graded each draft with `qwen3.7-flash-2026-07-15`. RX-102 demonstrated that an incoming shipment can restore some stock before it supplies enough to fill the full prescription. RX-104 left the complete pickup date pending because one shortage had no confirmed restock date.

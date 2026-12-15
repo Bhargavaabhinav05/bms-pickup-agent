@@ -1,0 +1,32 @@
+{
+  "as_of": "2026-12-15",
+  "inventory": [
+    {"sku": "DEMO-A", "name": "Sample medicine A", "on_hand": 18},
+    {"sku": "DEMO-B", "name": "Sample medicine B", "on_hand": 6},
+    {"sku": "DEMO-C", "name": "Sample medicine C", "on_hand": 0},
+    {"sku": "DEMO-D", "name": "Sample medicine D", "on_hand": 1, "minimum": 2}
+  ],
+  "prescriptions": [
+    {"id": "RX-101", "received": "2026-12-15", "status": "open",
+     "lines": [{"sku": "DEMO-A", "units": 3, "reserved": 3}]},
+    {"id": "RX-102", "received": "2026-12-15", "status": "open",
+     "lines": [{"sku": "DEMO-A", "units": 2}, {"sku": "DEMO-B", "units": 7}]},
+    {"id": "RX-103", "received": "2026-12-15", "status": "open",
+     "lines": [{"sku": "DEMO-C", "units": 2}]},
+    {"id": "RX-104", "received": "2026-12-15", "status": "open",
+     "lines": [{"sku": "DEMO-C", "units": 1}, {"sku": "DEMO-D", "units": 2}]},
+    {"id": "RX-090", "received": "2026-12-12", "status": "open",
+     "lines": [{"sku": "DEMO-B", "units": 2, "reserved": 2}]},
+    {"id": "RX-089", "received": "2026-12-10", "status": "unfilled",
+     "lines": [{"sku": "DEMO-B", "units": 8}, {"sku": "DEMO-C", "units": 4}]},
+    {"id": "RX-088", "received": "2026-12-09", "status": "fulfilled",
+     "lines": [{"sku": "DEMO-A", "units": 3}]},
+    {"id": "RX-087", "received": "2026-12-08", "status": "fulfilled",
+     "lines": [{"sku": "DEMO-B", "units": 70}]}
+  ],
+  "confirmed_incoming": [
+    {"sku": "DEMO-B", "units": 2, "estimated_arrival": "2026-12-16"},
+    {"sku": "DEMO-B", "units": 10, "estimated_arrival": "2026-12-17"},
+    {"sku": "DEMO-C", "units": 8, "estimated_arrival": "2026-12-18"}
+  ]
+}
