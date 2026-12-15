@@ -36,3 +36,11 @@ python tests/evaluate_inventory.py
 ```
 
 The test uses a local Cognee API stub. It runs the four reviews in fresh processes and verifies that a recalled threshold change changes the low-stock alert.
+
+## Run the live four-case evaluation
+
+Ingest the two demo policies first. Set the secret `AISA_API_KEY` and the chat model ID `AISA_MODEL` as process environment variables. The evaluation runs a fresh Cognee review for each prescription and sends AIsa only the fictional case, expected behavior, and resulting draft. [AIsa trial-ready model](https://aisa.one/models/qwen3.7-flash-2026-07-15)
+
+```powershell
+python tests/evaluate_inventory.py --live
+```

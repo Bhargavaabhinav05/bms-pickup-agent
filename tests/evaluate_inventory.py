@@ -1,11 +1,32 @@
-"""Verify the prescription demo and test Cognee requests without cloud credentials."""
+"""Verify four fictional prescriptions with stubbed or live services."""
 
+import argparse
 import os
 from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+from evaluate import aisa_judge, ReviewError
+
+
+CASES = {
+    "RX-101": ("All requested items are in stock; staff can prepare the order.",
+               ("staff can prepare the order", "3 of 3 available", "Staff preparation:")),
+    "RX-102": ("Some items are available. Four of seven units of B can be filled now; the "
+               "second shipment makes December 17 the estimated restock. Preparing this order "
+               "leaves zero available units of B and triggers a restock alert. Weekly demand is 17 units.",
+               ("Some requested items", "4 of 7 available", "2026-12-17",
+                "0 available, 17 requested", "Restock alert")),
+    "RX-103": ("None of the requested units are in stock. Give December 18 as an estimate for "
+               "complete pickup after staff preparation, and show staff shortage and restock alerts.",
+               ("out of stock", "0 of 2 available", "2026-12-18", "Restock alert",
+                "Staff shortage notice")),
+    "RX-104": ("The order is partially available. No confirmed shipment covers the shortage "
+               "of D, so the earliest complete pickup date is pending. D has a minimum of two units.",
+               ("Restock date pending", "Estimated earliest complete pickup: pending",
+                "minimum 2", "Restock alert")),
+}
 
 HARNESS = '''
 from email import policy
@@ -47,8 +68,40 @@ raise SystemExit(bms_inventory.main())
 '''
 
 
-def main():
-    repo = Path(__file__).resolve().parents[1]
+def assert_review(order, result, expected):
+    if result.returncode:
+        raise ReviewError(f"{order} review failed. {result.stderr.strip()}")
+    missing = [fragment for fragment in expected if fragment not in result.stdout]
+    if missing:
+        raise ReviewError(f"{order} did not contain expected results: {', '.join(missing)}")
+
+
+def evaluate_live(repo):
+    key = os.getenv("AISA_API_KEY", "").strip()
+    model = os.getenv("AISA_MODEL", "").strip()
+    if not key or not model:
+        raise ReviewError("Set AISA_API_KEY and AISA_MODEL for live grading.")
+    dataset = os.getenv("COGNEE_DATASET", "bms-prescription-inventory")
+    failed = []
+    for order, (expectation, fragments) in CASES.items():
+        result = subprocess.run(
+            [sys.executable, "-m", "bms_inventory", "--dataset", dataset, "review", order],
+            cwd=repo, capture_output=True, text=True, timeout=90,
+        )
+        assert_review(order, result, fragments)
+        print(result.stdout.rstrip(), flush=True)
+        passed = aisa_judge({
+            "question": f"Review fictional prescription {order} for availability and restock alerts.",
+            "expected": expectation,
+        }, result.stdout, key, model)
+        print(f"{'PASS' if passed else 'FAIL'} {order} (live Cognee and AIsa)", flush=True)
+        if not passed:
+            failed.append(order)
+    if failed:
+        raise ReviewError(f"AIsa marked these cases as failing: {', '.join(failed)}.")
+
+
+def evaluate_offline(repo):
     with TemporaryDirectory() as folder:
         state = Path(folder) / "cognee.json"
 
@@ -62,20 +115,8 @@ def main():
 
         result = run("ingest")
         assert result.returncode == 0, result.stderr
-        checks = {
-            "RX-101": ("staff can prepare the order", "3 of 3 available", "Staff preparation:"),
-            "RX-102": ("Some requested items", "4 of 7 available", "2026-12-17",
-                       "0 available, 17 requested", "Restock alert"),
-            "RX-103": ("out of stock", "0 of 2 available", "2026-12-18", "Restock alert",
-                       "Staff shortage notice"),
-            "RX-104": ("Restock date pending", "Estimated earliest complete pickup: pending",
-                       "minimum 2", "Restock alert"),
-        }
-        for order, expected in checks.items():
-            review = run("review", order)
-            assert review.returncode == 0, review.stderr
-            for fragment in expected:
-                assert fragment in review.stdout, (order, fragment, review.stdout)
+        for order, (_, expected) in CASES.items():
+            assert_review(order, run("review", order), expected)
             print(f"PASS {order}")
 
         report = run("stock")
@@ -93,4 +134,14 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--live", action="store_true", help="Run with Cognee Cloud and AIsa")
+    args = parser.parse_args()
+    repo = Path(__file__).resolve().parents[1]
+    try:
+        if args.live:
+            evaluate_live(repo)
+        else:
+            evaluate_offline(repo)
+    except (ReviewError, subprocess.TimeoutExpired) as error:
+        sys.exit(f"Error: {error}")
