@@ -44,3 +44,5 @@ Ingest the two demo policies first. Set the secret `AISA_API_KEY` and the chat m
 ```powershell
 python tests/evaluate_inventory.py --live
 ```
+
+The December 15 live run passed RX-101, RX-102, RX-103, and RX-104. Each review recalled the fulfillment and stock policies from Cognee Cloud, and AIsa graded each draft with `qwen3.7-flash-2026-07-15`. RX-102 demonstrated that an incoming shipment can restore some stock before it supplies enough to fill the full prescription. RX-104 left the complete pickup date pending because one shortage had no confirmed restock date.
