@@ -107,14 +107,20 @@ class CogneeCloud:
         if not valid:
             raise ReviewError("COGNEE_API_URL must be the HTTPS Cognee Cloud base URL.")
         self.base_url = self.base_url.removesuffix("/api/v1")
+        self.headers = {"X-Api-Key": self.api_key, "Accept": "application/json"}
+        tenant = re.fullmatch(r"tenant-([a-z0-9-]+)\.(?:aws|gcp)\.cognee\.ai", url.hostname)
+        if tenant:
+            self.headers["X-Tenant-Id"] = tenant[1]
+        if (self.api_key.startswith("sk-aisa-") or self.api_key == self.headers.get("X-Tenant-Id")
+                or re.search(r"[\s*\u2022\u2026]|\.\.\.", self.api_key)):
+            raise ReviewError("Paste the full Cognee API key from the Keys table, without a header name.")
         self.http = build_opener(NoRedirects())
 
     def post(self, endpoint, body, content_type, timeout):
         try:
             request = Request(
                 f"{self.base_url}/api/v1/{endpoint}", data=body, method="POST",
-                headers={"X-Api-Key": self.api_key, "Content-Type": content_type,
-                         "Accept": "application/json"},
+                headers={**self.headers, "Content-Type": content_type},
             )
             with self.http.open(request, timeout=timeout) as response:
                 return json.load(response)

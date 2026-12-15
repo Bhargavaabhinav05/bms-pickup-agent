@@ -57,7 +57,8 @@ class FakeCloud:
             return BytesIO(json.dumps({"columns": bms_pickup.ORDER_COLUMNS,
                                        "rows": rows, "truncated": False}).encode())
         assert request.get_header("X-api-key") == "stub-key"
-        if request.full_url == "https://cognee.example/api/v1/remember":
+        assert request.get_header("X-tenant-id") == "stub-workspace"
+        if request.full_url == "https://tenant-stub-workspace.gcp.cognee.ai/api/v1/remember":
             header = "Content-Type: " + request.get_header("Content-type") + "\\r\\n\\r\\n"
             form = BytesParser(policy=policy.default).parsebytes(header.encode() + request.data)
             parts = {part.get_filename() or part.get_param("name", header="content-disposition"):
@@ -69,7 +70,7 @@ class FakeCloud:
             state.write_text(json.dumps({"dataset": dataset, "docs": parts}), encoding="utf-8")
             result = {"status": "completed"}
         else:
-            assert request.full_url == "https://cognee.example/api/v1/recall"
+            assert request.full_url == "https://tenant-stub-workspace.gcp.cognee.ai/api/v1/recall"
             remembered = json.loads(state.read_text(encoding="utf-8"))
             query = json.loads(request.data)
             assert query["datasets"] == [remembered["dataset"]]
@@ -166,7 +167,7 @@ def run_stub(data_dir, cases):
                 [sys.executable, "-c", HARNESS, str(state), "--data-dir", str(fixtures),
                  "--dataset", "fixture-evaluation", *args],
                 cwd=REPO, env={**os.environ, "COGNEE_API_KEY": "stub-key",
-                               "COGNEE_API_URL": "https://cognee.example",
+                               "COGNEE_API_URL": "https://tenant-stub-workspace.gcp.cognee.ai",
                                "HOTDATA_API_KEY": "hotdata-stub-key",
                                "HOTDATA_DATABASE_ID": "stub-database",
                                "HOTDATA_WORKSPACE_ID": "stub-workspace"},
