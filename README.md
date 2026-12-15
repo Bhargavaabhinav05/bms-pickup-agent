@@ -46,3 +46,9 @@ python tests/evaluate_inventory.py --live
 ```
 
 The December 15 live run passed RX-101, RX-102, RX-103, and RX-104. Each review recalled the fulfillment and stock policies from Cognee Cloud, and AIsa graded each draft with `qwen3.7-flash-2026-07-15`. RX-102 demonstrated that an incoming shipment can restore some stock before it supplies enough to fill the full prescription. RX-104 left the complete pickup date pending because one shortage had no confirmed restock date.
+
+## Run the Python cases on GitHub
+
+Open **Actions → Prescription inventory evaluation → Run workflow** on `main`. The default run executes the four local cases on a GitHub-hosted Python runner.
+
+To also run the live cases, add `COGNEE_API_KEY` and `AISA_API_KEY` as repository Actions secrets and `COGNEE_API_URL` as an Actions variable. Enable **live** when starting the workflow. It reads the two policies already stored in the `bms-prescription-inventory` dataset and uses the trial-ready Qwen model by default. The optional `AISA_MODEL` Actions variable selects a different model. [GitHub Actions secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)
