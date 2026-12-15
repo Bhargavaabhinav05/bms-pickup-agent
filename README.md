@@ -28,16 +28,18 @@ python tests/evaluate.py $demoData
 
 The offline evaluation launches a fresh Python process for each case in `evaluation-cases.json`. It covers both order sources, uses stubs for Cognee and HotData, and checks how the AIsa evaluator handles its verdict. Use the demo commands above to check live Cognee Cloud behavior.
 
-## Run with HotData and AIsa
+## Optional HotData demo
 
-Create a dedicated demo database in HotData. Set `HOTDATA_WORKSPACE_ID`, `HOTDATA_DATABASE_ID`, and the secret `HOTDATA_API_KEY` in your environment. The seed command replaces only the fixed `bms_demo_pickup_snapshot` table in that database with the bundled fictional CSV. It needs a write-capable key. Reviews and evaluation only need read access after seeding. [HotData setup and authentication](https://www.hotdata.dev/docs/core-concepts)
+Create a dedicated demo database in HotData. Set `HOTDATA_WORKSPACE_ID`, `HOTDATA_DATABASE_ID`, and the secret `HOTDATA_API_KEY` in your environment. The seed command replaces only the fixed `bms_demo_pickup_snapshot` table in that database with the bundled fictional CSV. It needs a write-capable key. Reviews only need read access after seeding. [HotData setup and authentication](https://www.hotdata.dev/docs/core-concepts)
 
 ```powershell
 python -m bms_pickup --data-dir $demoData seed-hotdata
 python -m bms_pickup --data-dir $demoData review BMS-104 --order-source hotdata
 ```
 
-With the Cognee documents already ingested and the HotData table seeded, set the secret `AISA_API_KEY` and the text model ID `AISA_MODEL` from your AIsa account. The live evaluation runs the four cases in fresh processes, checks the expected and forbidden output, and asks AIsa to grade each answer against the same case expectations. [AIsa model gateway](https://aisa.one/api/chat-api)
+## Run the live AIsa evaluation
+
+With the Cognee documents already ingested, set the secret `AISA_API_KEY` and the text model ID `AISA_MODEL` from your AIsa account. The live evaluation reads orders from the bundled CSV, runs the four cases in fresh processes, checks the expected and forbidden output, and asks AIsa to grade each answer against the same case expectations. [AIsa model gateway](https://aisa.one/api/chat-api)
 
 ```powershell
 python tests/evaluate.py $demoData --live
@@ -49,4 +51,4 @@ Set `COGNEE_DATASET` for the evaluator if you ingested the documents under a dif
 
 In Luxor Agent Cloud, connect GitHub and select this repository. Set the GitHub Actions repository variable `BMS_LUXOR_ENABLED` to `true` after the runner is available. Pushes to the hackathon branch and `main` then run the offline suite on Luxor. [Luxor runners setup](https://luxor.ai/docs/runners/quickstart)
 
-For the live run, set `COGNEE_API_KEY`, `HOTDATA_API_KEY`, and `AISA_API_KEY` as GitHub Actions secrets. Set `COGNEE_API_URL`, `HOTDATA_WORKSPACE_ID`, `HOTDATA_DATABASE_ID`, and `AISA_MODEL` as Actions variables. Once the workflow is on the default branch, manually run **BMS evaluation on Luxor** with **live** enabled. The live run reads the existing HotData table and Cognee dataset.
+For the live run, set `COGNEE_API_KEY` and `AISA_API_KEY` as GitHub Actions secrets. Set `COGNEE_API_URL` and `AISA_MODEL` as Actions variables. Once the workflow is on the default branch, manually run **BMS evaluation on Luxor** with **live** enabled. The live run uses the bundled CSV and the existing Cognee dataset.

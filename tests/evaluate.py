@@ -142,12 +142,12 @@ def run_live(data_dir, cases):
         order_id = re.search(r"\bBMS-\d+\b", case["question"])[0]
         result = subprocess.run(
             [sys.executable, "-m", "bms_pickup", "--data-dir", str(data_dir),
-             "--dataset", dataset, "review", order_id, "--order-source", "hotdata"],
+             "--dataset", dataset, "review", order_id],
             cwd=REPO, capture_output=True, text=True, timeout=150,
         )
-        check_case(case, result, "hotdata")
+        check_case(case, result, "csv")
         passed = aisa_judge(case, result.stdout, key, model)
-        print(f"{'PASS' if passed else 'FAIL'} {order_id} (HotData and AIsa)")
+        print(f"{'PASS' if passed else 'FAIL'} {order_id} (live Cognee and AIsa)")
         if not passed:
             failed.append(order_id)
     if failed:

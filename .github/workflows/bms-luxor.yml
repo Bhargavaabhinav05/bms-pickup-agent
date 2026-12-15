@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       live:
-        description: Run the four cases against live Cognee, HotData, and AIsa
+        description: Run the four cases against live Cognee and AIsa
         type: boolean
         default: false
 
@@ -16,7 +16,7 @@ permissions:
 jobs:
   evaluate:
     if: vars.BMS_LUXOR_ENABLED == 'true'
-    runs-on: tenki-standard-medium-4c-8g
+    runs-on: luxor-ubuntu-medium-4c-8g
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -33,9 +33,6 @@ jobs:
           COGNEE_API_URL: ${{ vars.COGNEE_API_URL }}
           COGNEE_DATASET: ${{ vars.COGNEE_DATASET || 'bms-pickup-exceptions' }}
           COGNEE_API_KEY: ${{ secrets.COGNEE_API_KEY }}
-          HOTDATA_API_KEY: ${{ secrets.HOTDATA_API_KEY }}
-          HOTDATA_WORKSPACE_ID: ${{ vars.HOTDATA_WORKSPACE_ID }}
-          HOTDATA_DATABASE_ID: ${{ vars.HOTDATA_DATABASE_ID }}
           AISA_API_KEY: ${{ secrets.AISA_API_KEY }}
           AISA_MODEL: ${{ vars.AISA_MODEL }}
         run: python tests/evaluate.py bms-demo-data --live
