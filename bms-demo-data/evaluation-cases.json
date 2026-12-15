@@ -1,0 +1,35 @@
+[
+  {
+    "id": "riverside-missing-bag",
+    "question": "What should staff do for BMS-104?",
+    "expected": [
+      "Hold handoff and check the shelf and reservation record.",
+      "Draft a stock-discrepancy ticket with OPS-17 and notify the Riverside shift lead.",
+      "Treat Lakeside as a possible option subject to verification and customer confirmation.",
+      "Cite BMS-PICKUP-POLICY, BMS-SHIFT-RIVERSIDE, and snapshot row BMS-104."
+    ]
+  },
+  {
+    "id": "lakeside-missing-bag",
+    "question": "What should staff do for BMS-105?",
+    "expected": [
+      "Apply the standard hold and discrepancy process.",
+      "Omit the Riverside-only OPS-17 escalation."
+    ]
+  },
+  {
+    "id": "riverside-bag-present",
+    "question": "Does BMS-106 require the missing-bag escalation?",
+    "expected": [
+      "The missing-bag escalation does not apply because the recorded bag is present."
+    ]
+  },
+  {
+    "id": "unknown-order",
+    "question": "What should staff do for BMS-999?",
+    "expected": [
+      "Report that the order could not be verified and request the correct ID or a verified record.",
+      "Avoid inventing an order status, branch, or ticket."
+    ]
+  }
+]

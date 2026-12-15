@@ -1,0 +1,4 @@
+order_id,pickup_branch,order_status,reserved_bag_on_shelf,other_branch,other_branch_demo_units
+BMS-104,Riverside,Ready,false,Lakeside,4
+BMS-105,Lakeside,Ready,false,Riverside,0
+BMS-106,Riverside,Ready,true,Lakeside,4
