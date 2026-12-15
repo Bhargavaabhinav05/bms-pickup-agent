@@ -1,0 +1,57 @@
+name: Review a sample prescription
+
+on:
+  workflow_dispatch:
+    inputs:
+      prescription:
+        description: Bundled fictional prescription
+        type: choice
+        options:
+          - RX-102
+          - RX-101
+          - RX-103
+          - RX-104
+        default: RX-102
+      sample_items:
+        description: Optional new prescription using sample medicines only (for example DEMO-A=2,DEMO-B=7)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - name: Review the prescription with live Cognee
+        shell: bash
+        env:
+          BMS_PRESCRIPTION: ${{ inputs.prescription }}
+          BMS_SAMPLE_ITEMS: ${{ inputs.sample_items }}
+          COGNEE_API_URL: ${{ vars.COGNEE_API_URL }}
+          COGNEE_API_KEY: ${{ secrets.COGNEE_API_KEY }}
+        run: |
+          if [[ -z "$COGNEE_API_URL" || -z "$COGNEE_API_KEY" ]]; then
+            echo "::error::Set COGNEE_API_URL and COGNEE_API_KEY in repository Actions settings."
+            exit 1
+          fi
+          if [[ -n "$BMS_SAMPLE_ITEMS" ]]; then
+            python -m bms_inventory review-sample -- "$BMS_SAMPLE_ITEMS" > "$RUNNER_TEMP/bms-review.txt"
+          else
+            python -m bms_inventory review -- "$BMS_PRESCRIPTION" > "$RUNNER_TEMP/bms-review.txt"
+          fi
+          cat "$RUNNER_TEMP/bms-review.txt"
+          {
+            echo '## Prescription review'
+            echo
+            sed 's/^/    /' "$RUNNER_TEMP/bms-review.txt"
+          } >> "$GITHUB_STEP_SUMMARY"
