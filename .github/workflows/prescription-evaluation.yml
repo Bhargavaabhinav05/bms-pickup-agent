@@ -1,0 +1,49 @@
+name: Prescription inventory evaluation
+
+on:
+  push:
+    branches: [main, ci/github-prescription-evaluation]
+    paths:
+      - ".github/workflows/prescription-evaluation.yml"
+      - "bms_inventory.py"
+      - "bms_pickup.py"
+      - "bms-inventory-demo/**"
+      - "tests/**"
+  workflow_dispatch:
+    inputs:
+      live:
+        description: Also run the four cases with live Cognee and AIsa
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - name: Run the four prescription tests with simulated providers
+        run: python tests/evaluate_inventory.py
+      - name: Run the four prescription tests with live Cognee and AIsa
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.live
+        env:
+          COGNEE_API_URL: ${{ vars.COGNEE_API_URL }}
+          COGNEE_API_KEY: ${{ secrets.COGNEE_API_KEY }}
+          AISA_API_KEY: ${{ secrets.AISA_API_KEY }}
+          AISA_MODEL: ${{ vars.AISA_MODEL || 'qwen3.7-flash-2026-07-15' }}
+        run: |
+          for name in COGNEE_API_URL COGNEE_API_KEY AISA_API_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Set $name under Settings > Secrets and variables > Actions."
+              exit 1
+            fi
+          done
+          python -u tests/evaluate_inventory.py --live
