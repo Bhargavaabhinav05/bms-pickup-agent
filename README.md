@@ -6,10 +6,10 @@ This Python CLI reviews fictional pickup orders. It verifies the order and bag s
 
 Use Python 3.10 or later. The CLI uses the standard library. Inject `COGNEE_API_URL` and `COGNEE_API_KEY` into your shell environment through your secret manager. The API URL and key are available on the Cognee Cloud API Keys page. [Cognee Cloud API reference](https://docs.cognee.ai/api-reference/introduction)
 
-Run these commands from the repo in PowerShell. Adjust the path if you have the supplied `bms-demo-data` directory elsewhere.
+Run these commands from the repo in PowerShell. The repository includes the fictional demo documents, order snapshot, and evaluation cases.
 
 ```powershell
-$demoData = '..\..\bms-demo-data'
+$demoData = '.\bms-demo-data'
 python -m bms_pickup --data-dir $demoData ingest
 python -m bms_pickup --data-dir $demoData review BMS-104
 ```
