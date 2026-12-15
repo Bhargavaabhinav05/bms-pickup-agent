@@ -129,14 +129,14 @@ class CogneeCloud:
         except (URLError, OSError, ValueError):
             raise ReviewError(f"Cognee {endpoint} failed or returned invalid JSON.") from None
 
-    def remember(self, data_dir):
+    def remember(self, data_dir, documents=DOCUMENTS):
         boundary = uuid4().hex
         parts = []
         for name, value in (("datasetName", self.dataset), ("run_in_background", "false"),
                             ("self_improvement", "false")):
             parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"'
                          f'\r\n\r\n{value}\r\n'.encode())
-        for filename in DOCUMENTS:
+        for filename in documents:
             header = (f'--{boundary}\r\nContent-Disposition: form-data; name="data"; '
                       f'filename="{filename}"\r\nContent-Type: text/markdown\r\n\r\n')
             parts.extend((header.encode(), (data_dir / filename).read_bytes(), b"\r\n"))
@@ -150,6 +150,9 @@ class CogneeCloud:
         query = (f"Pickup policy for a Ready order with a missing reserved bag at {branch}. "
                  "Shelf and reservation checks, stock-discrepancy ticket, other branch "
                  "verification and customer confirmation, and active shift escalation.")
+        return self.recall_documents(query)
+
+    def recall_documents(self, query):
         payload = {"query": query, "datasets": [self.dataset], "search_type": "CHUNKS",
                    "top_k": 15}
         results = self.post("recall", json.dumps(payload).encode(), "application/json", 60)
