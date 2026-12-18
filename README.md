@@ -1,5 +1,7 @@
 # BMS Prescription Inventory Agent
 
+[Fetch.ai hackathon build and Agentverse setup](fetch_fulfillment/README.md)
+
 BMS checks each fictional prescription against available store stock. It gives staff a preparation queue decision and drafts a customer update with estimated restock or complete-pickup dates. It also drafts low-stock alerts for staff.
 
 - **All items available:** staff can start preparing the order. Staff confirm readiness after packing.
