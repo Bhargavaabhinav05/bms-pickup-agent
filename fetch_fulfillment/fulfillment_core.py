@@ -26,6 +26,11 @@ def parse_request(text, collections):
         quantities = {f"DEMO-{letter}": units for units, letter in explicit}
         sample = [(sku, quantities.get(sku, units)) for sku, units in sample]
         sample.extend((sku, units) for sku, units in quantities.items() if sku not in dict(sample))
+        followup = re.search(r"\b(?:NEED|WANT)\s+([0-9]+)\s+(?:UNITS?\s+)?OF\s+(?:THEM|IT|THAT)\b", words)
+        if followup:
+            if len(sample) != 1 or quantities:
+                raise ValueError("Specify the quantity beside each medicine, such as 2 units of medicine A.")
+            sample = [(sample[0][0], followup.group(1))]
         if any(not 1 <= int(units) <= 999 for _, units in sample):
             raise ValueError("Use a whole quantity from 1 to 999.")
     profiles = [name for name, data in collections.items()

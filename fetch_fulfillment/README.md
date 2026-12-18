@@ -26,9 +26,10 @@ The local demo test starts the three agents in one process, sends ACP messages, 
 
 ```powershell
 python fetch_fulfillment/demo_check.py --interactive
+python fetch_fulfillment/demo_check.py --ask "Can I get medicine A today? I need 8 of them"
 ```
 
-Try `Can I get medicine A and B?` or `Can I get 2 units of medicine A and 7 units of medicine B?`. The named items are fictional and default to one unit each. Use `Review RX-104` to see how an unknown restock date affects pickup, and `Pharmacy stock report` to see stock alerts and reorder suggestions. Each request uses the same demo snapshot. Type `quit` to exit.
+Try `Can I get medicine A and B?` or `Can I get 2 units of medicine A and 7 units of medicine B?`. The named items are fictional and default to one unit each. Use `Review RX-104` to see how an unknown restock date affects pickup, and `Pharmacy stock report` to see stock alerts and reorder suggestions. Each request uses the same demo snapshot. Type `quit` to exit. The `--ask` command prints one answer and exits.
 
 ## Publish on Agentverse
 
