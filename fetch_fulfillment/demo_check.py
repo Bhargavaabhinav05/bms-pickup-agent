@@ -1,5 +1,6 @@
 """Exercise the complete ACP request and both worker exchanges in a local Bureau."""
 
+import argparse
 import asyncio
 from datetime import datetime, timezone
 import importlib
@@ -24,10 +25,13 @@ PROMPTS = [
     ("Review KIT-201", "1/2 available", "2026-12-16"),
     ("Campus equipment stock report", "Portable projector", "Suggested additional order"),
     ("GEAR-A=1, GEAR-B=2", "GEAR-A): 1/1", "GEAR-B): 0/2"),
+    ("Can I get medicine A and B?", "DEMO-A): 1/1", "DEMO-B): 0/1"),
+    ("Can I get 2 units of medicine A and 7 units of medicine B?",
+     "DEMO-A): 2/2", "DEMO-B): 0/7"),
 ]
 
 
-async def main():
+async def main(transcript_path, interactive):
     with tempfile.TemporaryDirectory() as folder:
         sys.path.insert(0, folder)
         addresses = {role: Agent(seed="public-demo-only-bms-" + role).address for role in ROLES}
@@ -51,23 +55,46 @@ async def main():
 
         demo.include(protocol)
 
+        async def ask(ctx, prompt):
+            message = ChatMessage(timestamp=datetime.now(timezone.utc), msg_id=uuid4(),
+                                  content=[TextContent(type="text", text=prompt)])
+            await ctx.send(desk.address, message)
+            ack = await asyncio.wait_for(events.get(), 20)
+            reply = await asyncio.wait_for(events.get(), 20)
+            assert ack.acknowledged_msg_id == message.msg_id
+            return reply.text()
+
+        async def console(ctx):
+            print("\nBMS Fulfillment Desk uses fictional inventory. Type quit to exit.")
+            print("Try: Can I get medicine A and B?")
+            print("Try: Can I get 2 units of medicine A and 7 units of medicine B?")
+            print("Try: Review RX-104, or pharmacy stock report.\n")
+            while True:
+                try:
+                    prompt = (await asyncio.to_thread(input, "You > ")).strip()
+                except EOFError:
+                    return
+                if prompt.lower() in {"quit", "exit"}:
+                    return
+                if prompt:
+                    reply = await ask(ctx, prompt)
+                    display = reply.replace("\u2192", "->").replace("\xd7", "x")
+                    print(f"\n{display}\n")
+
         @demo.on_event("startup")
         async def check(ctx: Context):
             try:
-                transcript = []
-                for prompt, *expected in PROMPTS:
-                    message = ChatMessage(timestamp=datetime.now(timezone.utc), msg_id=uuid4(),
-                                          content=[TextContent(type="text", text=prompt)])
-                    await ctx.send(desk.address, message)
-                    ack = await asyncio.wait_for(events.get(), 20)
-                    reply = await asyncio.wait_for(events.get(), 20)
-                    assert ack.acknowledged_msg_id == message.msg_id
-                    content = reply.text()
-                    assert all(value in content for value in expected), content
-                    assert "Agent route:" in content, content
-                    transcript.append({"prompt": prompt, "result": content})
-                    print("PASS", prompt, flush=True)
-                Path(sys.argv[1]).write_text(json.dumps(transcript, indent=2), encoding="utf-8")
+                if interactive:
+                    await console(ctx)
+                else:
+                    transcript = []
+                    for prompt, *expected in PROMPTS:
+                        content = await ask(ctx, prompt)
+                        assert all(value in content for value in expected), content
+                        assert "Agent route:" in content, content
+                        transcript.append({"prompt": prompt, "result": content})
+                        print("PASS", prompt, flush=True)
+                    transcript_path.write_text(json.dumps(transcript, indent=2), encoding="utf-8")
                 done.set_result(None)
             except Exception as error:
                 done.set_exception(error)
@@ -77,8 +104,15 @@ async def main():
             # Skip registry calls for the local dispatch test.
             agent._registration_policy = None
             agent.setup()
-        await asyncio.wait_for(done, 40)
+        if interactive:
+            await done
+        else:
+            await asyncio.wait_for(done, 40)
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("transcript_path", nargs="?", type=Path, default=Path("transcript.json"))
+    parser.add_argument("--interactive", action="store_true")
+    args = parser.parse_args()
+    asyncio.run(main(args.transcript_path, args.interactive))

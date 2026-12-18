@@ -22,6 +22,14 @@ python tests/evaluate_inventory.py
 
 The local demo test starts the three agents in one process, sends ACP messages, and exercises both typed worker exchanges using the uAgents local dispatcher. It writes the actual responses to JSON. The cases cover full availability, partial availability with a second shipment, out of stock, unknown dates, campus equipment pickup, a stock report, and a custom equipment order.
 
+## Try your own requests
+
+```powershell
+python fetch_fulfillment/demo_check.py --interactive
+```
+
+Try `Can I get medicine A and B?` or `Can I get 2 units of medicine A and 7 units of medicine B?`. The named items are fictional and default to one unit each. Use `Review RX-104` to see how an unknown restock date affects pickup, and `Pharmacy stock report` to see stock alerts and reorder suggestions. Each request uses the same demo snapshot. Type `quit` to exit.
+
 ## Publish on Agentverse
 
 1. Sign in and create three [Hosted Agents](https://docs.agentverse.ai/documentation/create-agents/hosted-agents) with the names in the table. Copy each agent address.

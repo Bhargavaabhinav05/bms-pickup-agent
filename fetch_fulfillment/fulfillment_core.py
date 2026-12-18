@@ -12,6 +12,22 @@ def parse_request(text, collections):
     assignments = re.findall(r"\b(?:DEMO|GEAR)-[A-Z0-9]+\s*=", words)
     if len(assignments) != len(sample):
         raise ValueError("Use a supported fictional SKU and a whole quantity from 1 to 999.")
+    named = re.search(
+        r"\b(?:SAMPLE\s+)?MEDICINES?\s+[A-D](?:\s*(?:,\s*(?:AND\s+)?|\s+AND\s+)"
+        r"(?:SAMPLE\s+)?(?:MEDICINES?\s+)?[A-D])*\b",
+        words,
+    )
+    if not sample and named:
+        letters = re.findall(r"\b[A-D]\b", named.group())
+        sample = [(f"DEMO-{letter}", "1") for letter in letters]
+        explicit = re.findall(
+            r"\b([0-9]+)\s+(?:UNITS?\s+OF\s+)?(?:SAMPLE\s+)?MEDICINES?\s+([A-D])\b", words,
+        )
+        quantities = {f"DEMO-{letter}": units for units, letter in explicit}
+        sample = [(sku, quantities.get(sku, units)) for sku, units in sample]
+        sample.extend((sku, units) for sku, units in quantities.items() if sku not in dict(sample))
+        if any(not 1 <= int(units) <= 999 for _, units in sample):
+            raise ValueError("Use a whole quantity from 1 to 999.")
     profiles = [name for name, data in collections.items()
                 if any(order["id"] in ids for order in data["prescriptions"])
                 or any(sku in {item["sku"] for item in data["inventory"]} for sku, _ in sample)]
