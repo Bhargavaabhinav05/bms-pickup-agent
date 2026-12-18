@@ -43,6 +43,10 @@ def sample_prescription(specification, today, inventory):
 
 def read_snapshot(data_dir, sample_items=None):
     records = json.loads((data_dir / SNAPSHOT).read_text(encoding="utf-8-sig"))
+    return parse_snapshot(records, sample_items)
+
+
+def parse_snapshot(records, sample_items=None):
     today = date.fromisoformat(records["as_of"])
     inventory = {}
     for item in records["inventory"]:
@@ -54,7 +58,7 @@ def read_snapshot(data_dir, sample_items=None):
             quantity(item["minimum"])
         inventory[sku] = item
 
-    orders = records["prescriptions"]
+    orders = list(records["prescriptions"])
     if sample_items is not None:
         orders.append(sample_prescription(sample_items, today, inventory))
 
@@ -125,6 +129,29 @@ def arrival_for(shortage, shipments):
     return None
 
 
+def allocate(snapshot, order_id):
+    """Yield stock, cumulative replenishment ETA, and projected free stock per line."""
+    _, inventory, orders, reserved, _, incoming = snapshot
+    order = orders[order_id]
+    priority = (date.fromisoformat(order["received"]), order_id)
+    prior_demand = Counter()
+    for other_id, other in orders.items():
+        if other["status"] == "open" and (date.fromisoformat(other["received"]), other_id) < priority:
+            for line in other["lines"]:
+                prior_demand[line["sku"]] += line["units"] - line.get("reserved", 0)
+
+    for line in order["lines"]:
+        sku, units = line["sku"], line["units"]
+        own_reservation = line.get("reserved", 0)
+        free_stock = inventory[sku]["on_hand"] - reserved[sku]
+        available = min(units, max(0, free_stock - prior_demand[sku]) + own_reservation)
+        arrival = None
+        if available < units:
+            shortage_ahead = max(0, prior_demand[sku] - free_stock)
+            arrival = arrival_for(units - available + shortage_ahead, incoming[sku])
+        yield line, available, arrival, free_stock - (available - own_reservation)
+
+
 def stock_line(item, available, demand, minimum, recipient, shipments):
     threshold = item.get("minimum", minimum)
     message = (f"{item['name']}: {available} available, {demand} requested in prescriptions "
@@ -165,30 +192,17 @@ def review(snapshot, order_id, cloud):
     items = []
     alerts = []
     shortages = []
-    prior_demand = Counter()
-    priority = (date.fromisoformat(prescription["received"]), order_id)
-    for other_id, other in prescriptions.items():
-        if other["status"] == "open" and (date.fromisoformat(other["received"]), other_id) < priority:
-            for line in other["lines"]:
-                prior_demand[line["sku"]] += line["units"] - line.get("reserved", 0)
-    for line in prescription["lines"]:
-        sku = line["sku"]
+    for line, available, arrival, projected in allocate(snapshot, order_id):
+        sku, units = line["sku"], line["units"]
         item = inventory[sku]
-        units = line["units"]
-        own_reservation = line.get("reserved", 0)
-        free_stock = item["on_hand"] - reserved[sku]
-        available = min(units, max(0, free_stock - prior_demand[sku]) + own_reservation)
         total_available += available
         message = f"{item['name']}: {available} of {units} available."
         if available < units:
             shortages.append(f"{item['name']} ({units - available} units)")
-            shortage_ahead = max(0, prior_demand[sku] - free_stock)
-            arrival = arrival_for(units - available + shortage_ahead, incoming[sku])
             missing_dates.append(arrival)
             message += (f" Estimated restock: {arrival}." if arrival else
                         " " + policy_value(fulfillment, "Unknown restock date") + ".")
         items.append(message)
-        projected = free_stock - (available - own_reservation)
         if projected <= item.get("minimum", minimum):
             alerts.append(stock_line(item, projected, demand[sku], minimum, recipient, incoming[sku]))
 

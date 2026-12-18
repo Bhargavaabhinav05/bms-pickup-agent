@@ -1,0 +1,20 @@
+{
+  "as_of": "2026-12-15",
+  "default_minimum": 1,
+  "inventory": [
+    {"sku": "GEAR-A", "name": "Loaner laptop", "on_hand": 4},
+    {"sku": "GEAR-B", "name": "USB-C charger", "on_hand": 2},
+    {"sku": "GEAR-C", "name": "Portable projector", "on_hand": 0}
+  ],
+  "prescriptions": [
+    {"id": "KIT-200", "received": "2026-12-14", "status": "open",
+     "lines": [{"sku": "GEAR-B", "units": 1, "reserved": 1}]},
+    {"id": "KIT-201", "received": "2026-12-15", "status": "open",
+     "lines": [{"sku": "GEAR-A", "units": 1}, {"sku": "GEAR-B", "units": 2}]},
+    {"id": "KIT-202", "received": "2026-12-15", "status": "open",
+     "lines": [{"sku": "GEAR-C", "units": 1}]}
+  ],
+  "confirmed_incoming": [
+    {"sku": "GEAR-B", "units": 4, "estimated_arrival": "2026-12-16"}
+  ]
+}
